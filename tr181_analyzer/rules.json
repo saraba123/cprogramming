@@ -1,0 +1,58 @@
+{
+  "_help": "Edit this file to change the 'brain'. No code change needed. ops: eq, ne, gt, gte, lt, lte, in, not_in. A rule FAILS (raises an issue) when the condition is NOT met. Use * in a path to match every instance. Messages can use {instance}, {value}, {path}. Rules sharing a 'group' report only the worst severity per instance.",
+
+  "sections": {
+    "Ethernet": {
+      "facts": [
+        {"label": "ports up", "path": "Device.Ethernet.Interface.*.Status", "agg": "count_eq", "value": "Up"},
+        {"label": "ports total", "path": "Device.Ethernet.Interface.*.Status", "agg": "count"}
+      ],
+      "rules": [
+        {"id": "eth_link", "path": "Device.Ethernet.Interface.*.Status", "op": "eq", "value": "Up",
+         "severity": "WARNING", "message": "Ethernet port {instance} is {value} (expected Up)"},
+        {"id": "eth_rx_err", "path": "Device.Ethernet.Interface.*.Stats.ErrorsReceived", "op": "lt", "value": 100,
+         "severity": "WARNING", "message": "Ethernet port {instance} has {value} receive errors"},
+        {"id": "eth_tx_err", "path": "Device.Ethernet.Interface.*.Stats.ErrorsSent", "op": "lt", "value": 100,
+         "severity": "WARNING", "message": "Ethernet port {instance} has {value} transmit errors"},
+        {"id": "eth_discard", "path": "Device.Ethernet.Interface.*.Stats.DiscardPacketsReceived", "op": "lt", "value": 500,
+         "severity": "WARNING", "message": "Ethernet port {instance} dropped {value} received packets"}
+      ]
+    },
+
+    "WiFi": {
+      "facts": [
+        {"label": "clients", "path": "Device.WiFi.AccessPoint.*.AssociatedDeviceNumberOfEntries", "agg": "sum"},
+        {"label": "max channel utilization %", "path": "Device.WiFi.Radio.*.X_VENDOR_ChannelUtilization", "agg": "max"}
+      ],
+      "rules": [
+        {"id": "wifi_radio_up", "path": "Device.WiFi.Radio.*.Status", "op": "eq", "value": "Up",
+         "severity": "CRITICAL", "message": "Wi-Fi radio {instance} is {value} (expected Up)"},
+        {"id": "wifi_util_warn", "group": "wifi_util", "path": "Device.WiFi.Radio.*.X_VENDOR_ChannelUtilization", "op": "lt", "value": 70,
+         "severity": "WARNING", "message": "Wi-Fi radio {instance} channel utilization high: {value}%"},
+        {"id": "wifi_util_crit", "group": "wifi_util", "path": "Device.WiFi.Radio.*.X_VENDOR_ChannelUtilization", "op": "lt", "value": 90,
+         "severity": "CRITICAL", "message": "Wi-Fi radio {instance} channel utilization very high: {value}%"},
+        {"id": "wifi_clients", "path": "Device.WiFi.AccessPoint.*.AssociatedDeviceNumberOfEntries", "op": "lte", "value": 32,
+         "severity": "WARNING", "message": "Wi-Fi AP {instance} has many clients: {value}"},
+        {"id": "wifi_errors", "path": "Device.WiFi.SSID.*.Stats.ErrorsSent", "op": "lt", "value": 100,
+         "severity": "WARNING", "message": "Wi-Fi SSID {instance} has {value} transmit errors"}
+      ]
+    },
+
+    "Cellular": {
+      "facts": [
+        {"label": "lowest RSSI dBm", "path": "Device.Cellular.Interface.*.RSSI", "agg": "min"},
+        {"label": "technology", "path": "Device.Cellular.Interface.*.CurrentAccessTechnology", "agg": "first"}
+      ],
+      "rules": [
+        {"id": "cell_status", "path": "Device.Cellular.Interface.*.Status", "op": "eq", "value": "Up",
+         "severity": "CRITICAL", "message": "Cellular interface {instance} is {value} (not connected/registered)"},
+        {"id": "cell_usim", "path": "Device.Cellular.Interface.*.USIM.Status", "op": "eq", "value": "Available",
+         "severity": "CRITICAL", "message": "Cellular SIM on interface {instance} is {value}"},
+        {"id": "cell_rssi_warn", "group": "cell_rssi", "path": "Device.Cellular.Interface.*.RSSI", "op": "gte", "value": -95,
+         "severity": "WARNING", "message": "Cellular interface {instance} weak signal: {value} dBm"},
+        {"id": "cell_rssi_crit", "group": "cell_rssi", "path": "Device.Cellular.Interface.*.RSSI", "op": "gte", "value": -110,
+         "severity": "CRITICAL", "message": "Cellular interface {instance} very poor signal: {value} dBm"}
+      ]
+    }
+  }
+}
